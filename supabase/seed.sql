@@ -251,4 +251,4 @@ values
   ('22222222-2222-4222-8222-222222220011', 'citizen', 'Citizen Reporter', 'citizen_confirmed_fix', 'Citizen confirmed repair — verified.', null, '{"isSample":true}'::jsonb, 'seed:111:confirm'),
   ('22222222-2222-4222-8222-222222220012', 'citizen', 'Citizen Reporter', 'report_filed', 'Sample report filed in NagarNudge.', null, '{"isSample":true}'::jsonb, 'seed:112:filed'),
   ('22222222-2222-4222-8222-222222220012', 'authority', 'General Civic Desk (Demo)', 'authority_acknowledged', 'Sample acknowledgement recorded.', null, '{"isSample":true}'::jsonb, 'seed:112:ack')
-on conflict (idempotency_key) do nothing;
+on conflict (idempotency_key) where idempotency_key is not null do nothing;
