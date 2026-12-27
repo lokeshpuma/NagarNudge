@@ -137,7 +137,7 @@ export class LiveGeminiProvider implements GeminiProvider {
     const start = Date.now();
     let lastError: unknown;
 
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), this.timeoutMs);
@@ -203,8 +203,8 @@ export class LiveGeminiProvider implements GeminiProvider {
           });
         }
 
-        if (attempt < 2 && isTransientError(err)) {
-          const backoff = 300 * Math.pow(2, attempt) + Math.floor(Math.random() * 150);
+        if (attempt < 1 && isTransientError(err)) {
+          const backoff = 250 + Math.floor(Math.random() * 150);
           await sleep(backoff);
           continue;
         }

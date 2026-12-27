@@ -37,7 +37,7 @@ const serverEnvSchema = z.object({
   AI_DAILY_CAP: optionalPositiveInt(100, 100000),
   MAX_AGENT_ISSUES_PER_TICK: optionalPositiveInt(10, 50),
   AGENT_LOCK_TTL_SECONDS: optionalPositiveInt(120, 3600),
-  GEMINI_TIMEOUT_MS: optionalPositiveInt(20000, 60000),
+  GEMINI_TIMEOUT_MS: optionalPositiveInt(12000, 60000),
   DATA_ADAPTER: z.enum(["", "supabase", "memory"]).optional().default(""),
   ALLOW_DEMO_RESET: booleanString,
   ALLOW_IN_MEMORY_ADAPTER: booleanString,

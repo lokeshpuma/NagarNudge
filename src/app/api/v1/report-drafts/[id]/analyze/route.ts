@@ -82,11 +82,30 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
       throw new AppError({ code: "FORBIDDEN", status: 403, message: "Invalid draft image path." });
     }
 
+    const gemini = getGeminiProvider();
+
+    // Load routing config up front in parallel so we fail fast BEFORE spending time calling Gemini
+    const [departments, routes, preloadedImage] = await Promise.all([
+      store.listDepartments(env.defaultCity),
+      store.listDepartmentRoutes(env.defaultCity),
+      !parsed.data.skipAi && draft.draftPhotoPath && gemini.isAvailable() && !draft.analysisJson
+        ? store.readDraftImage(draft).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+
+    if (departments.length === 0) {
+      throw new AppError({
+        code: "SETUP_REQUIRED",
+        status: 422,
+        message:
+          "No departments are seeded in Supabase yet. Run supabase/seed.sql in your Supabase SQL Editor and retry.",
+      });
+    }
+
     let analysis: PhotoAnalysis | null = draft.analysisJson;
     let analysisStatus: "ai_complete" | "manual_required" | "rejected" = "manual_required";
     let aiNotice: string | null = null;
     let modelUsed: string | null = draft.analysisModel;
-    const gemini = getGeminiProvider();
 
     // Reuse cached analysis if checksum matches
     const canReuseCache =
@@ -114,7 +133,7 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
           message: "Daily AI demo cap reached. Please complete this report manually.",
         });
 
-        const img = await store.readDraftImage(draft);
+        const img = preloadedImage ?? (await store.readDraftImage(draft));
         validateImageBuffer(img.bytes);
 
         analysis = await gemini.analyzePhoto({
@@ -157,17 +176,13 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
     const effectiveSeverity: Severity =
       parsed.data.manualSeverity ?? analysis?.severity ?? "medium";
 
-    const [departments, routes, nearbyMatches] = await Promise.all([
-      store.listDepartments(env.defaultCity),
-      store.listDepartmentRoutes(env.defaultCity),
-      store.findNearbyIssues({
-        lat: draft.lat,
-        lng: draft.lng,
-        radiusMeters: 50,
-        category: effectiveCategory,
-        limit: 3,
-      }),
-    ]);
+    const nearbyMatches = await store.findNearbyIssues({
+      lat: draft.lat,
+      lng: draft.lng,
+      radiusMeters: 50,
+      category: effectiveCategory,
+      limit: 3,
+    });
 
     const department = resolveDepartmentFromData({
       citySlug: env.defaultCity,

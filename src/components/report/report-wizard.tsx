@@ -16,6 +16,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  XCircle,
 } from "lucide-react";
 import {
   ISSUE_CATEGORIES,
@@ -114,7 +115,7 @@ export function ReportWizard() {
 
   // Progress steps (real backend states)
   const [progress, setProgress] = useState<
-    Array<{ label: string; state: "pending" | "active" | "done" | "fallback" }>
+    Array<{ label: string; state: "pending" | "active" | "done" | "fallback" | "error" }>
   >([]);
 
   // Step 3 — Review & Edit
@@ -165,23 +166,54 @@ export function ReportWizard() {
   }
 
   function handleUseMyLocation() {
+    if (typeof window !== "undefined" && !window.isSecureContext) {
+      setGpsStatus(
+        "Mobile browsers block GPS over plain HTTP. Open the HTTPS Vercel URL on your phone for live GPS, or drag the pin / enter coordinates below."
+      );
+      return;
+    }
     if (!navigator.geolocation) {
       setGpsStatus("Geolocation is unavailable in this browser. Drag the pin or type coordinates.");
       return;
     }
-    setGpsStatus("Requesting location permission…");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLat(Number(pos.coords.latitude.toFixed(6)));
-        setLng(Number(pos.coords.longitude.toFixed(6)));
-        setGpsStatus(`Location updated (±${Math.round(pos.coords.accuracy)} m accuracy).`);
-      },
-      () => {
+
+    const onSuccess = (pos: GeolocationPosition, approx: boolean) => {
+      setLat(Number(pos.coords.latitude.toFixed(6)));
+      setLng(Number(pos.coords.longitude.toFixed(6)));
+      setGpsStatus(
+        `Location detected (±${Math.round(pos.coords.accuracy)} m${approx ? ", network estimate — adjust pin if needed" : ""}).`
+      );
+    };
+
+    const onFinalError = (err: GeolocationPositionError) => {
+      if (err.code === err.PERMISSION_DENIED) {
         setGpsStatus(
-          "Location permission was denied. Drag the pin on the map or enter coordinates manually."
+          "Location permission was denied. Enable it in browser settings, drag the pin on the map, or type coordinates."
+        );
+      } else {
+        setGpsStatus(
+          "Could not determine location automatically. Drag the pin on the map or enter coordinates manually."
+        );
+      }
+    };
+
+    setGpsStatus("Detecting your location…");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => onSuccess(pos, false),
+      (err) => {
+        if (err.code === err.PERMISSION_DENIED) {
+          onFinalError(err);
+          return;
+        }
+        // Fallback to network/Wi-Fi location (much more reliable indoors and on laptops)
+        setGpsStatus("High-accuracy GPS timed out — trying network location…");
+        navigator.geolocation.getCurrentPosition(
+          (pos) => onSuccess(pos, true),
+          onFinalError,
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
         );
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
     );
   }
 
@@ -325,7 +357,11 @@ export function ReportWizard() {
         { label: "Complaint draft prepared", state: "done" },
       ]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not complete draft preparation.");
+      const msg = err instanceof Error ? err.message : "Could not complete draft preparation.";
+      setError(msg);
+      setProgress((prev) =>
+        prev.map((item) => (item.state === "active" ? { ...item, state: "error" } : item))
+      );
     } finally {
       setBusy(false);
     }
@@ -743,6 +779,9 @@ export function ReportWizard() {
                   {p.state === "fallback" && (
                     <ShieldAlert className="h-3.5 w-3.5 text-warning shrink-0" aria-hidden="true" />
                   )}
+                  {p.state === "error" && (
+                    <XCircle className="h-3.5 w-3.5 text-danger shrink-0" aria-hidden="true" />
+                  )}
                   {p.state === "pending" && (
                     <span
                       className="h-2.5 w-2.5 rounded-full bg-border shrink-0 ml-0.5 mr-0.5"
@@ -755,6 +794,17 @@ export function ReportWizard() {
                 </li>
               ))}
             </ul>
+            {!busy && !analysisResult && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Button type="button" variant="secondary" size="sm" onClick={() => setStep(2)}>
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  Back to location
+                </Button>
+                <Button type="button" size="sm" onClick={handleRunDraftAnalysis}>
+                  Retry draft preparation
+                </Button>
+              </div>
+            )}
           </Card>
 
           {analysisResult && (

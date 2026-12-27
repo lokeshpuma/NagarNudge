@@ -17,8 +17,9 @@ export function LocationPickerMap({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
+  const readyRef = useRef(false);
   const { resolvedTheme } = useTheme();
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
 
   const styleUrl = resolvedTheme === "dark" ? OPENFREEMAP_STYLES.dark : OPENFREEMAP_STYLES.light;
 
@@ -30,6 +31,7 @@ export function LocationPickerMap({
       try {
         const ml = await import("maplibre-gl");
         if (cancelled || !containerRef.current) return;
+        ml.setWorkerUrl("/maplibre-gl-worker.mjs");
 
         const map = new ml.Map({
           container: containerRef.current,
@@ -49,19 +51,32 @@ export function LocationPickerMap({
           onChange({ lat: Number(pos.lat.toFixed(6)), lng: Number(pos.lng.toFixed(6)) });
         });
 
-        map.on("click", (e) => {
+        map.on("click", (e: maplibregl.MapMouseEvent) => {
           marker.setLngLat(e.lngLat);
           onChange({ lat: Number(e.lngLat.lat.toFixed(6)), lng: Number(e.lngLat.lng.toFixed(6)) });
         });
 
-        map.on("error", () => {
-          if (!cancelled) setFailed(true);
+        map.on("load", () => {
+          if (cancelled) return;
+          readyRef.current = true;
+          setFailed(null);
+        });
+
+        map.on("error", (ev) => {
+          const msg = ev?.error?.message ?? "";
+          if (!cancelled && !readyRef.current && msg.toLowerCase().includes("worker")) {
+            setFailed(
+              "Map worker failed to load. Use the latitude and longitude inputs below instead."
+            );
+          }
         });
 
         mapRef.current = map;
         markerRef.current = marker;
       } catch {
-        if (!cancelled) setFailed(true);
+        if (!cancelled) {
+          setFailed("Map tiles are unavailable right now. Use the coordinate inputs below.");
+        }
       }
     }
 
@@ -82,17 +97,22 @@ export function LocationPickerMap({
     }
   }, [lat, lng]);
 
+  useEffect(() => {
+    if (mapRef.current && readyRef.current) {
+      mapRef.current.setStyle(styleUrl);
+    }
+  }, [styleUrl]);
+
   if (failed) {
     return (
       <div className="flex h-48 items-center justify-center rounded-xl border border-border bg-elevated px-4 text-center text-xs text-muted">
-        Map tiles are unavailable right now. Use the latitude and longitude inputs below to set the
-        location.
+        {failed}
       </div>
     );
   }
 
   return (
-    <div className="h-64 w-full overflow-hidden rounded-xl border border-border bg-elevated">
+    <div className="h-64 w-full overflow-hidden rounded-xl border border-border bg-elevated sm:h-72">
       <div
         ref={containerRef}
         className="h-full w-full"

@@ -61,6 +61,7 @@ export function IssueMap({
   const mlRef = useRef<typeof maplibregl | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
   const issuesRef = useRef<PublicIssueSummary[]>(issues);
+  const readyRef = useRef(false);
 
   useEffect(() => {
     issuesRef.current = issues;
@@ -128,7 +129,7 @@ export function IssueMap({
         filter: ["!", ["has", "point_count"]],
         paint: {
           "circle-color": ["get", "color"],
-          "circle-radius": 8,
+          "circle-radius": 9,
           "circle-stroke-width": 2.5,
           "circle-stroke-color": "#FFFFFF",
         },
@@ -214,12 +215,14 @@ export function IssueMap({
   useEffect(() => {
     let cancelled = false;
     let moveTimer: ReturnType<typeof setTimeout> | null = null;
+    let loadTimeout: ReturnType<typeof setTimeout> | null = null;
 
     async function init() {
       if (!containerRef.current || mapRef.current) return;
       try {
         const ml = await import("maplibre-gl");
         if (cancelled || !containerRef.current) return;
+        ml.setWorkerUrl("/maplibre-gl-worker.mjs");
         mlRef.current = ml;
 
         const map = new ml.Map({
@@ -231,10 +234,29 @@ export function IssueMap({
         });
 
         map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
+        map.addControl(
+          new ml.GeolocateControl({
+            positionOptions: { enableHighAccuracy: false, timeout: 10000 },
+            trackUserLocation: false,
+            showUserLocation: true,
+          }),
+          "top-right"
+        );
+
+        loadTimeout = setTimeout(() => {
+          if (!cancelled && !readyRef.current) {
+            setMapError(
+              "Map tiles took too long to load. Check your internet connection or switch to List view."
+            );
+          }
+        }, 15000);
 
         map.on("load", () => {
           if (cancelled) return;
+          if (loadTimeout) clearTimeout(loadTimeout);
+          readyRef.current = true;
           attachDataLayers(map, ml);
+          setMapError(null);
           setReady(true);
         });
 
@@ -243,10 +265,11 @@ export function IssueMap({
           attachDataLayers(map, ml);
         });
 
-        map.on("error", () => {
-          if (!ready && !cancelled) {
+        map.on("error", (ev) => {
+          const msg = ev?.error?.message ?? "";
+          if (!cancelled && !readyRef.current && msg.toLowerCase().includes("worker")) {
             setMapError(
-              "Map tiles could not be loaded right now. You can browse all issues in List view."
+              "Map worker failed to load in this browser. You can browse all issues in List view."
             );
           }
         });
@@ -281,6 +304,7 @@ export function IssueMap({
     return () => {
       cancelled = true;
       if (moveTimer) clearTimeout(moveTimer);
+      if (loadTimeout) clearTimeout(loadTimeout);
       popupRef.current?.remove();
       mapRef.current?.remove();
       mapRef.current = null;
