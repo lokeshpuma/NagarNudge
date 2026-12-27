@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Sample illustration of uncollected waste">
+  <rect width="800" height="500" fill="#e8eeec"/>
+  <rect x="0" y="340" width="800" height="160" fill="#c6d0cd"/>
+  <rect x="220" y="170" width="150" height="185" rx="14" fill="#3c544e"/>
+  <rect x="210" y="158" width="170" height="22" rx="6" fill="#2c3e3a"/>
+  <ellipse cx="450" cy="328" rx="95" ry="44" fill="#5d4d42"/>
+  <ellipse cx="385" cy="338" rx="70" ry="34" fill="#705d50"/>
+  <circle cx="515" cy="306" r="38" fill="#465863"/>
+  <circle cx="430" cy="285" r="28" fill="#8b715c"/>
+  <rect x="28" y="28" width="180" height="36" rx="18" fill="#14212b" opacity="0.86"/>
+  <text x="118" y="51" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#ff9e96" text-anchor="middle">SAMPLE · WASTE</text>
+  <text x="400" y="438" font-family="system-ui, sans-serif" font-size="22" font-weight="600" fill="#14212b" text-anchor="middle">Waste Accumulation (Sample Illustration)</text>
+</svg>

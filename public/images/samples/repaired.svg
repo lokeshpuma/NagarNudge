@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Sample illustration of a completed repair">
+  <rect width="800" height="500" fill="#e4f0eb"/>
+  <rect x="0" y="310" width="800" height="190" fill="#3a4c57"/>
+  <rect x="0" y="300" width="800" height="12" fill="#d9e1de"/>
+  <circle cx="400" cy="180" r="64" fill="#16794a"/>
+  <path d="M370 182 L392 204 L434 156" fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="28" y="28" width="210" height="36" rx="18" fill="#16794a"/>
+  <text x="133" y="51" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#ffffff" text-anchor="middle">SAMPLE · AFTER PHOTO</text>
+  <text x="400" y="410" font-family="system-ui, sans-serif" font-size="22" font-weight="600" fill="#e8eef0" text-anchor="middle">Cleared / Repaired Site (Sample Illustration)</text>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Sample illustration of a water pipe leak">
+  <rect width="800" height="500" fill="#dce7e5"/>
+  <rect x="0" y="320" width="800" height="180" fill="#526470"/>
+  <rect x="0" y="268" width="280" height="28" rx="6" fill="#465763"/>
+  <ellipse cx="420" cy="356" rx="220" ry="48" fill="#2a8f94" opacity="0.72"/>
+  <ellipse cx="400" cy="350" rx="140" ry="26" fill="#4fc3b8" opacity="0.7"/>
+  <path d="M275 282 Q335 282 355 335" fill="none" stroke="#4fc3b8" stroke-width="14" stroke-linecap="round"/>
+  <path d="M275 282 Q355 268 395 326" fill="none" stroke="#8adfd6" stroke-width="8" stroke-linecap="round"/>
+  <rect x="28" y="28" width="196" height="36" rx="18" fill="#14212b" opacity="0.86"/>
+  <text x="126" y="51" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#4fc3b8" text-anchor="middle">SAMPLE · WATER LEAK</text>
+  <text x="400" y="446" font-family="system-ui, sans-serif" font-size="22" font-weight="600" fill="#e8eef0" text-anchor="middle">Water Pipe Seepage (Sample Illustration)</text>
+</svg>
